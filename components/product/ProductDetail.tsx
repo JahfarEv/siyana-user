@@ -1729,7 +1729,7 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
               </p>
 
               <p className="mt-2 text-sm text-slate-500">
-                We couldn't find other available products in this category.
+                We couldn&apos;t find other available products in this category.
               </p>
             </div>
           )}

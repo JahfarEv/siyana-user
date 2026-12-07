@@ -299,7 +299,7 @@ export const loginUser = async (identifier: string, password: string) => {
     };
   } catch (error: unknown) {
     console.error("Login Error:", error);
-    throw new Error(error instanceof Error ? error.message : "Login failed");
+    throw error;
   }
 };
 export const addToCart = async (
