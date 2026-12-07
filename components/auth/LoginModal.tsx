@@ -320,6 +320,30 @@ import { AuthModalProps } from "@/types";
 import { loginUser, signupUser } from "@/lib/firebase/firebaseQueries";
 import Swal from 'sweetalert2'; // Import SweetAlert2
 
+const getLoginErrorMessage = (error: unknown): string => {
+  const errorCode =
+    error !== null &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : "";
+
+  switch (errorCode) {
+    case "auth/invalid-credential":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-email":
+      return "Email or password is incorrect. Please check and try again.";
+    case "auth/too-many-requests":
+      return "Too many login attempts. Please wait a moment and try again.";
+    case "auth/network-request-failed":
+      return "Unable to connect. Check your internet connection and try again.";
+    default:
+      return "Unable to log in. Please try again.";
+  }
+};
+
 const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
   onClose,
@@ -387,7 +411,7 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
     // Show error alert
     Swal.fire({
       title: 'Error!',
-      text: err instanceof Error ? err.message : 'Login failed',
+      text: getLoginErrorMessage(err),
       icon: 'error',
       confirmButtonColor: '#196b7a',
       confirmButtonText: 'OK',

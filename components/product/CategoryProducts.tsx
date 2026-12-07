@@ -197,7 +197,7 @@ const CategoryProducts: React.FC<CategoryProductsProps> = ({
           </h3>
 
           <p className="mx-auto max-w-sm text-sm leading-6 text-gray-500">
-            We couldn't find any products in this category. Please check back
+            We couldn&apos;t find any products in this category. Please check back
             later for new arrivals.
           </p>
         </div>
