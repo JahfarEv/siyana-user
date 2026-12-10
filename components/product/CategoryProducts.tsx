@@ -100,6 +100,7 @@
 import { useMemo, useState } from "react";
 import { Filter, PackageSearch, ArrowDown, Sparkles } from "lucide-react";
 import ProductCard from "../ProductCard";
+import LoginModal from "@/components/auth/LoginModal";
 import { CategoryProductsProps, Product } from "@/types";
 import { ReactElement } from "react";
 
@@ -113,13 +114,14 @@ const CategoryProducts: React.FC<CategoryProductsProps> = ({
   const [visibleCount, setVisibleCount] = useState(
     Math.max(currentPage, 1) * PRODUCTS_PER_PAGE
   );
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const handleAddToCart = (product: Product): void => {
     console.log("Add to cart:", product);
   };
 
   const handleShowLoginModal = (): void => {
-    console.log("Show login modal");
+    setShowLoginModal(true);
   };
 
   const sortedProducts = useMemo(
@@ -265,6 +267,13 @@ const CategoryProducts: React.FC<CategoryProductsProps> = ({
           </div>
         </>
       )}
+
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onLogin={() => setShowLoginModal(false)}
+        onSignup={() => setShowLoginModal(false)}
+      />
     </section>
   );
 };
