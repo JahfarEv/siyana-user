@@ -960,7 +960,7 @@ Total: ₹${Math.round(grandTotal).toLocaleString()}
 
 Customer Details:
 Name: ${user?.displayName || "Customer"}
-Email: ${user?.email || "Not provided"}
+Mobile: ${typeof window !== "undefined" ? localStorage.getItem("siyana-user-mobile") || "Not provided" : "Not provided"}
 
 Please confirm my order. Thank you! 😊`;
   };

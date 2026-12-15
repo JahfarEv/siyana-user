@@ -50,6 +50,7 @@ export const fetchHomeCarousel = async () => {
 export function logoutUser(): void {
   // Clear localStorage
   localStorage.removeItem('siyana-user-name');
+  localStorage.removeItem('siyana-user-mobile');
   localStorage.removeItem('siyana-user-token');
   localStorage.removeItem('siyana-cart'); // Optional: clear cart on logout
   localStorage.removeItem('siyana-cart-count'); // Optional: clear cart count
@@ -233,8 +234,51 @@ export const fetchGoldRate = async () => {
 
 
 
-export const signupUser = async (name: string, email: string, mobile: string, password: string) => {
+const normalizeMobileNumber = (mobile: string): string => {
+  const digits = mobile.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1);
+  }
+  return digits;
+};
+
+const getMobileLookupValues = (mobile: string): string[] => {
+  const digits = mobile.replace(/\D/g, "");
+  const normalized = normalizeMobileNumber(mobile);
+  const values = [mobile.trim(), digits, `+${digits}`, normalized, `+${normalized}`];
+
+  if (normalized.length === 10) {
+    values.push(`91${normalized}`, `+91${normalized}`, `0${normalized}`);
+  }
+
+  return [...new Set(values.filter(Boolean))];
+};
+
+const getMobileAuthEmail = (mobile: string): string =>
+  `${normalizeMobileNumber(mobile)}@users.siyana.local`;
+
+export const signupUser = async (name: string, mobile: string, password: string) => {
   try {
+    const normalizedMobile = normalizeMobileNumber(mobile);
+    if (normalizedMobile.length < 10 || normalizedMobile.length > 15) {
+      throw new Error("Enter a valid mobile number.");
+    }
+
+    const existingUsers = await getDocs(
+      query(
+        collection(db, "users"),
+        where("mobile", "in", getMobileLookupValues(mobile))
+      )
+    );
+    if (!existingUsers.empty) {
+      throw new Error("An account with this mobile number already exists.");
+    }
+
+    const email = getMobileAuthEmail(normalizedMobile);
+
     // 1. Create user in Firebase Auth
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
@@ -246,7 +290,7 @@ export const signupUser = async (name: string, email: string, mobile: string, pa
     await setDoc(doc(db, "users", user.uid), {
       name,
       email,
-      mobile,
+      mobile: normalizedMobile,
       role: "customer",
       createdAt: new Date(),
     });
@@ -261,30 +305,41 @@ export const signupUser = async (name: string, email: string, mobile: string, pa
 // Login
 export const loginUser = async (identifier: string, password: string) => {
   try {
-    let emailToUse = identifier;
-
-    // If identifier is a mobile number, fetch corresponding email from Firestore
-    if (/^\d+$/.test(identifier)) {
-      const usersRef = collection(db, "users");
-      const q = query(usersRef, where("mobile", "==", identifier), where("role", "==", "customer"));
-      const snap = await getDocs(q);
-
-      if (snap.empty) throw new Error("User not found");
-
-      const userDoc = snap.docs[0];
-      emailToUse = userDoc.data().email;
+    const normalizedMobile = normalizeMobileNumber(identifier);
+    if (normalizedMobile.length < 10 || normalizedMobile.length > 15) {
+      throw new Error("Enter a valid mobile number.");
     }
+
+    const snap = await getDocs(
+      query(
+        collection(db, "users"),
+        where("mobile", "in", getMobileLookupValues(identifier))
+      )
+    );
+    const userDoc = snap.docs.find((document) => {
+      const data = document.data();
+      return (
+        data.role === "customer" &&
+        typeof data.mobile === "string" &&
+        normalizeMobileNumber(data.mobile) === normalizedMobile
+      );
+    });
+
+    if (!userDoc) {
+      throw new Error("No account found with this mobile number.");
+    }
+
+    const userData = userDoc.data();
+    const emailToUse =
+      typeof userData.email === "string" && userData.email
+        ? userData.email
+        : getMobileAuthEmail(normalizedMobile);
 
     // Sign in with email & password
     const userCredential = await signInWithEmailAndPassword(auth, emailToUse, password);
     const user = userCredential.user;
 
     // Fetch Firestore user document
-    const userDoc = await getDoc(doc(db, "users", user.uid));
-    if (!userDoc.exists()) throw new Error("User data not found");
-
-    const userData = userDoc.data();
-
     if (userData.role !== "customer") throw new Error("Access denied. Not a customer.");
 
     const token = await user.getIdToken();
@@ -295,6 +350,7 @@ export const loginUser = async (identifier: string, password: string) => {
         uid: user.uid,
         ...userData,
         name: typeof userData.name === "string" ? userData.name : "",
+        mobile: normalizedMobile,
       },
     };
   } catch (error: unknown) {

@@ -476,6 +476,7 @@ interface NavbarProps {
 // Your logout function
 export function logoutUser(): void {
   localStorage.removeItem("siyana-user-name");
+  localStorage.removeItem("siyana-user-mobile");
   localStorage.removeItem("siyana-user-token");
   localStorage.removeItem("siyana-cart");
   localStorage.removeItem("siyana-cart-count");
