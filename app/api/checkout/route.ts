@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
             orderResult.orderId,
             userName,
             cartItems,
-            orderResult.totalAmount
+            orderResult.totalAmount,
+            new URL(request.url).origin
         );
 
         // Create WhatsApp URL
@@ -74,7 +75,8 @@ function generateWhatsAppMessage(
     orderId: string,
     userName: string,
     cartItems: CartItem[],
-    totalAmount: number
+    totalAmount: number,
+    origin: string
 ): string {
     let message = `Hello! I'd like to place an order from Siyana Gold & Diamonds:\n\n`;
     message += `Order #: ${orderId}\n`;
@@ -82,7 +84,9 @@ function generateWhatsAppMessage(
     message += `Items:\n`;
 
     cartItems.forEach((item) => {
+        const productUrl = `${origin}/product/${encodeURIComponent(String(item.id))}`;
         message += `- ${item.name} x ${item.quantity} - ₹${(item.price * item.quantity).toLocaleString('en-IN')}\n`;
+        message += `  Product: ${productUrl}\n`;
     });
 
     message += `\nTotal: ₹${totalAmount.toLocaleString('en-IN')}\n\n`;

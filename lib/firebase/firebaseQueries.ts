@@ -317,7 +317,7 @@ export const addToCart = async (
   } else {
     // Add new product
     await setDoc(cartRef, {
-      ...product,
+      ...serializeFirestoreData(product),
       quantity,
       addedAt: new Date(),
     });
