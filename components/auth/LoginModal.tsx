@@ -334,12 +334,15 @@ const getLoginErrorMessage = (error: unknown): string => {
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-email":
-      return "Email or password is incorrect. Please check and try again.";
+      return "Mobile number or password is incorrect. Please check and try again.";
     case "auth/too-many-requests":
       return "Too many login attempts. Please wait a moment and try again.";
     case "auth/network-request-failed":
       return "Unable to connect. Check your internet connection and try again.";
     default:
+      if (error instanceof Error && !("code" in error)) {
+        return error.message;
+      }
       return "Unable to log in. Please try again.";
   }
 };
@@ -351,11 +354,10 @@ const AuthModal: React.FC<AuthModalProps> = ({
   onSignup,
 }) => {
   const [isLogin, setIsLogin] = useState<boolean>(true);
-  const [loginForm, setLoginForm] = useState({ email: "", password: "" });
+  const [loginForm, setLoginForm] = useState({ mobile: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [signupForm, setSignupForm] = useState({
     name: "",
-    email: "",
     mobile: "",
     password: "",
     confirmPassword: "",
@@ -378,17 +380,18 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
   e.preventDefault();
   setLoading(true);
   try {
-    const { token, user } = await loginUser(loginForm.email, loginForm.password);
+    const { token, user } = await loginUser(loginForm.mobile, loginForm.password);
 
     // Save token to localStorage
     localStorage.setItem('siyana-user-name', user.name || '');
+    localStorage.setItem("siyana-user-mobile", user.mobile || "");
     localStorage.setItem("siyana-user-token", token);
     
     // Close modal FIRST
     onClose();
     
     // Clear form
-    setLoginForm({ email: "", password: "" });
+    setLoginForm({ mobile: "", password: "" });
     
     // THEN show success alert AFTER modal is closed
     setTimeout(() => {
@@ -434,7 +437,6 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
     try {
       await signupUser(
         signupForm.name,
-        signupForm.email,
         signupForm.mobile,
         signupForm.password
       );
@@ -446,7 +448,6 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
       setIsLogin(true);
       setSignupForm({
         name: "",
-        email: "",
         password: "",
         confirmPassword: "",
         mobile: "",
@@ -466,14 +467,13 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
 
   const switchToSignup = () => {
     setIsLogin(false);
-    setLoginForm({ email: "", password: "" });
+    setLoginForm({ mobile: "", password: "" });
   };
 
   const switchToLogin = () => {
     setIsLogin(true);
     setSignupForm({
       name: "",
-      email: "",
       password: "",
       confirmPassword: "",
       mobile: "",
@@ -482,8 +482,8 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
 
   // Handle modal close with confirmation if form has data
   const handleClose = () => {
-    if ((loginForm.email || loginForm.password) || 
-        (signupForm.name || signupForm.email || signupForm.password)) {
+    if ((loginForm.mobile || loginForm.password) ||
+        (signupForm.name || signupForm.mobile || signupForm.password)) {
       Swal.fire({
         title: 'Are you sure?',
         text: 'You have unsaved changes that will be lost.',
@@ -495,10 +495,9 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
         cancelButtonText: 'Cancel'
       }).then((result) => {
         if (result.isConfirmed) {
-          setLoginForm({ email: "", password: "" });
+          setLoginForm({ mobile: "", password: "" });
           setSignupForm({
             name: "",
-            email: "",
             mobile: "",
             password: "",
             confirmPassword: "",
@@ -557,16 +556,17 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
+                Mobile Number
               </label>
               <input
-                type="email"
-                value={loginForm.email}
+                type="tel"
+                inputMode="tel"
+                value={loginForm.mobile}
                 onChange={(e) =>
-                  setLoginForm({ ...loginForm, email: e.target.value })
+                  setLoginForm({ ...loginForm, mobile: e.target.value })
                 }
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#196b7a] focus:border-transparent transition-all"
-                placeholder="Enter your email"
+                placeholder="Enter your mobile number"
                 required
               />
             </div>
@@ -637,21 +637,6 @@ const handleLoginSubmit = async (e: React.FormEvent) => {
               />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={signupForm.email}
-                onChange={(e) =>
-                  setSignupForm({ ...signupForm, email: e.target.value })
-                }
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#196b7a] focus:border-transparent transition-all"
-                placeholder="Enter your email"
-                required
-              />
-            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Mobile Number
