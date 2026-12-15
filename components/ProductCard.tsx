@@ -604,7 +604,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
     rawPrice !== null &&
     rawPrice !== undefined &&
     rawPrice !== "" &&
-    Number.isFinite(priceValue);
+    Number.isFinite(priceValue) &&
+    priceValue > 0;
   const rawOriginalPrice = product.originalPrice as unknown;
   const originalPriceValue = Number(rawOriginalPrice);
   const hasOriginalPrice =
@@ -683,9 +684,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   ₹{priceValue.toLocaleString()}
                 </span>
               )}
-              {hasOriginalPrice && (
+              {hasPrice && hasOriginalPrice && (
                 <span className="text-gray-500 line-through text-sm">
                   ₹{originalPriceValue.toLocaleString()}
+                </span>
+              )}
+              {!hasPrice && (
+                <span className="text-sm font-semibold text-[#9b5b0d]">
+                  Price on Request
                 </span>
               )}
             </div>
@@ -842,12 +848,17 @@ const ProductCard: React.FC<ProductCardProps> = ({
                     ₹{priceValue.toLocaleString()}
                   </span>
                 )}
-                {hasOriginalPrice && (
+                {hasPrice && hasOriginalPrice && (
                   <span className="text-xs text-gray-500 line-through">
                     ₹{originalPriceValue.toLocaleString()}
                   </span>
                 )}
               </div>
+            )}
+            {!hasPrice && (
+              <span className="shrink-0 text-xs font-semibold text-[#9b5b0d] sm:text-sm">
+                Price on Request
+              </span>
             )}
           </div>
 

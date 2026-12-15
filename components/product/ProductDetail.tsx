@@ -1004,6 +1004,7 @@ import AuthModal from "../auth/LoginModal";
 import { addToCart, getUserCart } from "@/lib/firebase/firebaseQueries";
 import toast from "react-hot-toast";
 import { auth } from "@/lib/firebase/firebaseConfig";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { ProductDetailProps } from "@/types";
 import { useCallback } from "react";
 import { collection, getDocs } from "firebase/firestore";
@@ -1019,6 +1020,7 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
   const [showLoginModal, setShowLoginModal] = useState<boolean>(false);
   const [isInCart, setIsInCart] = useState<boolean>(false);
   const [showBranchModal, setShowBranchModal] = useState<boolean>(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<
     "details" | "specifications" | "care"
   >("details");
@@ -1117,8 +1119,16 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
 
   // Check if user is logged in
   const isUserLoggedIn = () => {
-    return localStorage.getItem("siyana-user-token") !== null;
+    return firebaseUser !== null || auth.currentUser !== null;
   };
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleAddToCart = async (): Promise<void> => {
     if (Number(product.stock) < 1) {
@@ -1134,7 +1144,7 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
     setIsAddingToCart(true);
 
     try {
-      const user = auth.currentUser;
+      const user = firebaseUser ?? auth.currentUser;
 
       if (!user) {
         toast.error("User not authenticated. Please login again.");
@@ -1150,6 +1160,7 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
 
       toast.success(`${product.name} added to cart!`);
     } catch (err) {
+      console.error("Add to cart error:", err);
       toast.error("Failed to add to cart");
     } finally {
       setIsAddingToCart(false);
@@ -1157,6 +1168,11 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
   };
 
   const handleBuyNow = async (): Promise<void> => {
+    if (Number(product.stock) < 1) {
+      toast.error("This product is currently out of stock");
+      return;
+    }
+
     if (!isUserLoggedIn()) {
       setShowLoginModal(true);
       return;
@@ -1165,7 +1181,7 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
     setIsAddingToCart(true);
 
     try {
-      const user = auth.currentUser;
+      const user = firebaseUser ?? auth.currentUser;
 
       if (!user) {
         toast.error("User not authenticated. Please login again.");
@@ -1178,7 +1194,8 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
       localStorage.setItem("siyana-cart-count", String(count + quantity));
       toast.success(`${product.name} added to cart!`);
       router.push("/cart");
-    } catch {
+    } catch (err) {
+      console.error("Buy now error:", err);
       toast.error("Failed to add to cart");
     } finally {
       setIsAddingToCart(false);
@@ -1240,7 +1257,8 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
     rawPrice !== null &&
     rawPrice !== undefined &&
     rawPrice !== "" &&
-    Number.isFinite(priceValue);
+    Number.isFinite(priceValue) &&
+    priceValue > 0;
   const rawOriginalPrice = product.originalPrice as unknown;
   const originalPriceValue = Number(rawOriginalPrice);
   const hasOriginalPrice =
@@ -1817,18 +1835,24 @@ const ProductDetailPage: React.FC<ProductDetailProps> = ({
 
       <div className="mt-4 space-y-2.5">
         {BRANCHES.map((branch) => {
-          const message = encodeURIComponent(
-            `Hi, I'm interested in "${product.name}" (Product code: ${product.id}). Please share the latest price and availability.`
-          );
-          const whatsappUrl = `https://wa.me/${branch.whatsapp}?text=${message}`;
-
           return (
             <a
               key={branch.name}
-              href={whatsappUrl}
+              href={`https://wa.me/${branch.whatsapp}`}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setShowBranchModal(false)}
+              onClick={(event) => {
+                event.preventDefault();
+                const message = encodeURIComponent(
+                  `Hi, I'm interested in "${product.name}" (Product code: ${product.id}). Please share the latest price and availability.\nProduct link: ${window.location.href}`,
+                );
+                window.open(
+                  `https://wa.me/${branch.whatsapp}?text=${message}`,
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+                setShowBranchModal(false);
+              }}
               className="flex items-center justify-between gap-3 rounded-xl border border-[#e9e5de] bg-[#fdfcf9] px-4 py-3.5 transition hover:border-[#176b78] hover:bg-[#f0f7f8]"
             >
               <div className="flex items-center gap-3">

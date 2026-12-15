@@ -931,15 +931,20 @@ export default function CartPage(): ReactElement {
   }, 0);
 
   const generateOrderMessage = (branch: Branch, orderId: string): string => {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
     const itemsText = cart
-      .map(
-        (item) =>
-          `• ${item.name} - ${
-            item.quantity
-          }x ₹${item.price.toLocaleString()} = ₹${(
-            item.price * item.quantity
-          ).toLocaleString()}`,
-      )
+      .map((item) => {
+        const productUrl = `${origin}/product/${encodeURIComponent(
+          String(item.id),
+        )}`;
+        return `• ${item.name} - ${
+          item.quantity
+        }x ₹${item.price.toLocaleString()} = ₹${(
+          item.price * item.quantity
+        ).toLocaleString()}
+  Product: ${productUrl}`;
+      })
       .join("\n");
 
     return `Hello Siyana ${branch.name.split(" ")[1]}! 👋
